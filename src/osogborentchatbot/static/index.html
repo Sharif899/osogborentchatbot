@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OsogboRent Assistant — Find Houses &amp; Shops in Osogbo</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #FAF9F6; color: #1C2B22; }
+  .wrap { max-width: 640px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+  header { background: #1C2B22; color: #fff; padding: 18px 20px; }
+  header h1 { margin: 0; font-size: 19px; }
+  header p { margin: 4px 0 0; font-size: 13px; color: #B9D2C0; }
+  #chat { flex: 1; padding: 18px; overflow-y: auto; }
+  .msg { max-width: 85%; padding: 11px 14px; border-radius: 14px; margin-bottom: 10px; line-height: 1.55; font-size: 14px; white-space: pre-wrap; }
+  .msg.bot { background: #EDF5F0; border: 1px solid #D4E6DA; }
+  .msg.user { background: #1C6B3A; color: #fff; margin-left: auto; }
+  .card { background: #fff; border: 1px solid #D4E6DA; border-radius: 12px; padding: 12px 14px; margin: 6px 0 10px; font-size: 13.5px; }
+  .card b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .card .price { color: #1C6B3A; font-weight: 700; }
+  .card a { color: #1C6B3A; font-weight: 600; }
+  form { display: flex; gap: 8px; padding: 14px; border-top: 1px solid #D4E6DA; background: #fff; }
+  input { flex: 1; padding: 12px 14px; border: 1px solid #D4E6DA; border-radius: 10px; font-size: 14px; }
+  button { padding: 12px 20px; background: #1C6B3A; color: #fff; border: 0; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .hint { padding: 0 18px 14px; font-size: 12.5px; color: #6a8a72; }
+  .hint button { background: #EDF5F0; color: #1C2B22; border: 1px solid #D4E6DA; padding: 6px 10px; margin: 2px 4px 2px 0; font-size: 12.5px; font-weight: 500; border-radius: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>OsogboRent Assistant</h1>
+    <p>Find houses, flats, shops and land in Osogbo. Ask in plain words.</p>
+  </header>
+  <div id="chat"></div>
+  <div class="hint">Try:
+    <button type="button" data-q="2 bedroom flat for rent in Owode">2 bed flat in Owode</button>
+    <button type="button" data-q="land for sale under 3 million">Land under 3m</button>
+    <button type="button" data-q="1 room self contain for rent">Self contain for rent</button>
+    <button type="button" data-q="what areas do you cover in Osogbo">Areas covered</button>
+  </div>
+  <form id="form">
+    <input id="input" type="text" placeholder="e.g. 2 bedroom flat in Oke-Fia under 500k" autocomplete="off">
+    <button type="submit">Send</button>
+  </form>
+</div>
+<script>
+  const chat = document.getElementById('chat');
+  const form = document.getElementById('form');
+  const input = document.getElementById('input');
+  let sessionId = null;
+
+  function addMsg(text, who) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + who;
+    div.textContent = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+  function addCard(l) {
+    const div = document.createElement('div');
+    div.className = 'card';
+    const beds = l.bedrooms ? l.bedrooms + ' bed · ' : '';
+    div.innerHTML = '<b></b><span class="price"></span><br><span></span><br><span></span> <a target="_blank" rel="noopener">Chat on WhatsApp</a>';
+    div.querySelector('b').textContent = l.title;
+    div.querySelector('.price').textContent = l.price_text;
+    div.querySelectorAll('span')[1].textContent = beds + l.area + ', Osogbo · ' + l.type + ' for ' + l.purpose;
+    div.querySelectorAll('span')[2].textContent = 'Agent: ' + l.agent_name + ' · ' + l.agent_phone + ' · ';
+    div.querySelector('a').href = l.whatsapp_link;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+  async function send(text) {
+    addMsg(text, 'user');
+    input.value = '';
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, session_id: sessionId })
+      });
+      const data = await res.json();
+      sessionId = data.session_id;
+      addMsg(data.reply, 'bot');
+      (data.listings || []).forEach(addCard);
+    } catch (e) {
+      addMsg('Sorry, I could not reach the server. Please try again.', 'bot');
+    }
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (text) send(text);
+  });
+  document.querySelectorAll('[data-q]').forEach((b) => {
+    b.addEventListener('click', () => send(b.getAttribute('data-q')));
+  });
+  addMsg('Hello, welcome to OsogboRent. I can help you find houses, flats, shops and land in Osogbo. Tell me what you need, for example "2 bedroom flat in Owode for rent under 500k" or "land for sale in Ogo-Oluwa".', 'bot');
+</script>
+</body>
+</html>
