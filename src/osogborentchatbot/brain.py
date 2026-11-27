@@ -16,6 +16,7 @@ cheapest" work, and it can take a renter's request when nothing matches.
 from __future__ import annotations
 
 import json
+import os
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -34,7 +35,14 @@ from .listings import (
     search_text,
 )
 
-REQUESTS_PATH = Path(__file__).parent / "data" / "requests.json"
+# Where renter requests are saved. On a read-only host such as Vercel, set
+# OSOGBO_REQUESTS_PATH to a writable location, for example /tmp/requests.json.
+REQUESTS_PATH = Path(
+    os.environ.get(
+        "OSOGBO_REQUESTS_PATH",
+        str(Path(__file__).parent / "data" / "requests.json"),
+    )
+)
 MAX_RESULTS = 5
 
 

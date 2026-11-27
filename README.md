@@ -21,6 +21,16 @@ GEMINI_API_KEY=your_key python -m osogborentchatbot
 
 Open http://localhost:8000 and ask away. `GEMINI_API_KEY` is a Google AI Studio key (model gemini-3.5-flash-lite). `GROQ_API_KEY` is the fallback (openai/gpt-oss-120b). Without either key the bot still answers, from its template replies and rule based parser, so it never goes silent.
 
+## Deploy to Vercel
+
+The repo is ready for Vercel's native FastAPI support: `pyproject.toml` sets `[tool.vercel] entrypoint = "src.osogborentchatbot.server:app"`, so no `vercel.json` is needed. Link the repo in Vercel (Import Git Repository, choose Sharif899/osogborentchatbot) and deploy. Set these environment variables in the project:
+
+- `OSOGBO_REQUESTS_PATH=/tmp/requests.json` — Vercel's filesystem is read-only, so renter requests are saved to /tmp instead of the package data directory. Requests saved there do not persist between invocations; for permanent lead storage, point the bot at a database.
+- `GEMINI_API_KEY` — your Google AI Studio key, for live LLM replies. Without it the bot answers from its template replies, which still use the real listings.
+- `GROQ_API_KEY` — optional fallback provider.
+
+The production URL serves the web chat at `/` and the WhatsApp webhook at `/webhooks/whatsapp`.
+
 ## WhatsApp
 
 The webhook is ready at `/webhooks/whatsapp`. To connect it, set:

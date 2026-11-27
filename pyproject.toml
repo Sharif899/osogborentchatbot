@@ -20,5 +20,8 @@ dev = ["pytest>=8.0"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.vercel]
+entrypoint = "src.osogborentchatbot.server:app"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

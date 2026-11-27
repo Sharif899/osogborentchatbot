@@ -87,6 +87,23 @@ def test_cheapest_follow_up(brain):
     assert result["listings"][0]["id"] == "osr-001"
 
 
+def test_requests_path_is_configurable(tmp_path, monkeypatch):
+    """On a read-only host such as Vercel, the requests file can point at
+    a writable location through OSOGBO_REQUESTS_PATH."""
+    import importlib
+
+    from osogborentchatbot import brain as brain_module
+
+    custom = tmp_path / "custom-requests.json"
+    monkeypatch.setenv("OSOGBO_REQUESTS_PATH", str(custom))
+    importlib.reload(brain_module)
+    try:
+        assert brain_module.REQUESTS_PATH == custom
+    finally:
+        monkeypatch.delenv("OSOGBO_REQUESTS_PATH", raising=False)
+        importlib.reload(brain_module)
+
+
 def test_rule_parser_understands_nigerian_phrasing():
     filters = _rule_parse("I need a 2 bedroom flat in Owode for rent under 500k")
     assert filters.type == "apartment"
